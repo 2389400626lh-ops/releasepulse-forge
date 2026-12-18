@@ -40,3 +40,13 @@ forge install -e production --site <your-site>.atlassian.net --product jira --no
 ## License
 
 MIT License — see [`LICENSE`](./LICENSE).
+
+## Live Production Verification
+
+- **Forge App ID**: `ari:cloud:ecosystem::app/ff860c1a-82bf-49df-be96-37fd0027bb87` (Production `v2.0.0`, **`Runs on Atlassian`** eligible)
+- **Verified Jira Issue**: `PLAT-33512` on `one-atlas-dhmk.atlassian.net`
+- **Verified Jira Comment**: `#84902` (posted via `asApp().requestJira` ADF comment API)
+
+## Privacy
+
+ReleasePulse Readiness Copilot runs 100% natively on Atlassian Forge (`Runs on Atlassian` eligible). It stores only issue-scoped release sign-offs, checklist states, and audit events inside Atlassian Forge Storage (`@forge/kvs`) and makes **zero external network requests** outside the Atlassian cloud boundary.
