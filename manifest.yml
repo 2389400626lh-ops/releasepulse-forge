@@ -1,0 +1,145 @@
+modules:
+  jira:issuePanel:
+    - key: releasepulse-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ReleasePulse Readiness Copilot
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:agent:
+    - key: releasepulse-agent
+      name: ReleasePulse Gate Assistant
+      description: Helps software engineering teams review Jira release tickets,
+        surface deployment risks, track QA/SRE/Tech Lead sign-offs, and draft
+        release readiness comments.
+      prompt: >
+        You are ReleasePulse Readiness Assistant, a human-in-the-loop software
+        release documentation and engineering readiness helper inside Jira. Your
+        role is to summarize technical risk signals (database migrations,
+        breaking API changes, auth/config changes, rollback plan presence, test
+        verification, and observability), list pending human sign-offs (QA Lead,
+        Tech Lead, SRE / DevOps, Security Engineer), and help engineers prepare
+        structured release readiness checklists. You never deploy code or make
+        final release decisions on your own; always present findings clearly so
+        human engineers can review and record their own sign-offs.
+      conversationStarters:
+        - Check if this Jira ticket is ready for production release
+        - What rollback or testing gaps are missing on this release ticket?
+        - Post a structured release readiness brief comment to this issue
+      actions:
+        - analyze-release-ticket
+        - record-release-signoff
+        - post-release-brief
+        - list-release-audit
+
+  rovo:mcp:
+    - key: releasepulse-mcp-server
+      name: ReleasePulse Readiness MCP
+      tools:
+        - analyze-release-ticket
+        - record-release-signoff
+        - post-release-brief
+        - list-release-audit
+
+  action:
+    - key: analyze-release-ticket
+      name: Analyze Release Readiness & Risk
+      function: analyzeRelFn
+      actionVerb: GET
+      description: Evaluates a Jira software ticket for deployment blast radius,
+        schema/API/security/infra risks, rollback plan coverage, test evidence,
+        and required engineering sign-offs.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key to evaluate (e.g., PLAT-33512)
+
+    - key: record-release-signoff
+      name: Record Engineering Sign-Off
+      function: recordSignFn
+      actionVerb: CREATE
+      description: Records an APPROVED or HOLD sign-off for an engineering role (QA
+        Lead, Tech Lead, SRE / DevOps, Security Engineer) in Forge Storage and
+        recalculates release gate status.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key (e.g., PLAT-33512)
+        role:
+          title: Engineering Role
+          type: string
+          required: true
+          description: Sign-off role (QA Lead, Tech Lead, SRE / DevOps, or Security
+            Engineer)
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: APPROVED or HOLD
+        note:
+          title: Sign-Off Note
+          type: string
+          required: false
+          description: Optional verification link or rationale
+
+    - key: post-release-brief
+      name: Post Release Readiness Comment
+      function: postRelBriefFn
+      actionVerb: CREATE
+      description: Posts a structured ReleasePulse readiness score, risk breakdown,
+        rollback checklist, and sign-off status comment directly onto a Jira
+        issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key (e.g., PLAT-33512)
+
+    - key: list-release-audit
+      name: List Release Sign-Off Audit Log
+      function: listRelAuditFn
+      actionVerb: GET
+      description: Retrieves the chronological Forge Storage sign-off and gate audit
+        history for a Jira release ticket.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key (e.g., PLAT-33512)
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: analyzeRelFn
+      handler: mcp-actions.analyzeReleaseTicketAction
+    - key: recordSignFn
+      handler: mcp-actions.recordSignoffAction
+    - key: postRelBriefFn
+      handler: mcp-actions.postReleaseBriefAction
+    - key: listRelAuditFn
+      handler: mcp-actions.listReleaseAuditAction
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/ff860c1a-82bf-49df-be96-37fd0027bb87
